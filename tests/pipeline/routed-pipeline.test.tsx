@@ -15,9 +15,9 @@ import {
   type TransientChannelSimulationPlanInput,
 } from "../../src/pipeline"
 import {
+  ChannelNetworkAssemblySolver,
   type RoutedDeck,
   type RouteNetworkInput,
-  RouteNetworkSolver,
 } from "../../src/simulation"
 import type { SolverContext } from "../../src/solver"
 import {
@@ -48,17 +48,16 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(pinnedDeck, async () => {
     },
     context: synthetic,
   })
-  solver.solveUntilStage("RouteTransientSolver")
+  solver.solveUntilStage("ChannelTransientAnalysisSolver")
   const options = {
     fastestEdgeSeconds: 1e-9,
     refinement: 1,
   }
-  const networkStage =
-    solver.getSolver<RoutedStageSolver<RouteNetworkInput, RoutedDeck>>(
-      "RouteNetworkSolver",
-    )!
+  const networkStage = solver.getSolver<
+    RoutedStageSolver<RouteNetworkInput, RoutedDeck>
+  >("ChannelNetworkAssemblySolver")!
   const [[networkInput]] = networkStage.getConstructorParams()
-  const network = new RouteNetworkSolver({
+  const network = new ChannelNetworkAssemblySolver({
     ...networkInput,
     channelNetlist: {
       ...networkInput.channelNetlist,
@@ -137,7 +136,7 @@ function withPinnedPackageText(deck: string): string {
     .replaceAll(".vdie2)", ".vpdn2)")
 }
 
-/** Synthetic engine protocol only; native evidence lives in route-transient.test.tsx. */
+/** Synthetic engine protocol only; native evidence lives in channel-transient-analysis.test.tsx. */
 const synthetic: SolverContext = {
   progress: (): void => undefined,
   runSolver: async (request) => {
@@ -257,7 +256,10 @@ test("two-trace TSX root initial and final visual SVG snapshots", async () => {
 test("every completed stage retains its own final drawing with few, readable labels", async () => {
   const { root } = await routedVisualFixture()
   const drawing = root.visualize()
-  assert.deepEqual(drawing, root.getSolver("RouteTransientSolver")!.visualize())
+  assert.deepEqual(
+    drawing,
+    root.getSolver("ChannelTransientAnalysisSolver")!.visualize(),
+  )
   for (const definition of root.pipelineDef) {
     const graphics = root.getSolver(definition.solverName)!.visualize()
     const texts = graphics.texts ?? []
@@ -298,12 +300,12 @@ type DriverWeight = [timeSeconds: number, weight: number]
 testWithInverter("driver lead-in fits the default capture", async () => {
   const input = await renderTwoTracePlanInput()
   const solver = new RoutedPipelineSolver({ input, context: synthetic })
-  solver.solveUntilStage("RouteTransientSolver")
+  solver.solveUntilStage("ChannelTransientAnalysisSolver")
   assert.equal(
     solver.stageOutput("ChannelNetlistSolver").value[0].plan.durationSeconds,
     40e-9,
   )
-  const deck = solver.stageOutput("RouteNetworkSolver").value[0]
+  const deck = solver.stageOutput("ChannelNetworkAssemblySolver").value[0]
   assert.equal(
     sha256(withPinnedPackageText(deck.deck)),
     "3d8b305c6177e528a127df9503413da57804780e89dbc4ff75544dfe0b56c5fb",
@@ -391,7 +393,10 @@ test("actual two-channel simulation TSX advances every flat stage and invokes tr
     sections,
     "later stages preserve the final Sections drawing",
   )
-  assert.equal(root.getSolver("RouteTransientSolver")!.stats.invocations, 2)
+  assert.equal(
+    root.getSolver("ChannelTransientAnalysisSolver")!.stats.invocations,
+    2,
+  )
   for (const stage of root.pipelineDef.slice(1)) {
     const child = root.getSolver(stage.solverName)!
     assert.equal(child.stats.completedChannelSimulations, 2)

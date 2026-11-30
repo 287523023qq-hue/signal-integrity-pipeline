@@ -6,7 +6,7 @@ import * as node from "../../src/adapters"
 // The routed compiler/execution entry points and the public board/stimulus helpers.
 // (Type-only exports are pinned by `bun run typecheck` of the consumer tests, not here.)
 const ROOT = [
-  "RouteTransientSolver",
+  "ChannelTransientAnalysisSolver",
   "RoutedPipelineSolver",
   "stackupFromCircuitJson",
   "transmittedBits",

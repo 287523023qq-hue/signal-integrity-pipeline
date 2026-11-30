@@ -106,7 +106,7 @@ flowchart LR
   boardFile -->|"GET /api/local-assets/ddr3-board.json"| debugger
   assets --> workbench
   workbench["SI Workbench · routed stages 1–6"] --> transient
-  debugger --> transient["RouteTransientSolver · stepAsync"]
+  debugger --> transient["ChannelTransientAnalysisSolver · stepAsync"]
   transient <-->|"POST /api/run-solver · HTTP RunSolver"| queue["Vite middleware · single slot"]
   queue <-->|"isolated temp dir · OMP_NUM_THREADS=1"| native["Local ngspice on PATH"]
   transient --> capture["Actual waveform samples"]
@@ -164,7 +164,7 @@ first step. Each stage processes the planned channel simulations in order.
 The site's `Step` input starts at 0 for the initial view. Enter 1–6 to inspect a
 retained stage. The next pipeline advance selects the active stage. Stages that
 have yet to run show a status note. You can step synchronously up to stage 6,
-where `RouteTransientSolver` awaits one live ngspice run.
+where `ChannelTransientAnalysisSolver` awaits one live ngspice run.
 
 <!-- routed-stages:start -->
 | # | Stage solver |
@@ -173,8 +173,8 @@ where `RouteTransientSolver` awaits one live ngspice run.
 | 2 | CopperGeometryExtractionSolver |
 | 3 | TransmissionLineRlgcSolver |
 | 4 | ChannelNetlistSolver |
-| 5 | RouteNetworkSolver |
-| 6 | RouteTransientSolver |
+| 5 | ChannelNetworkAssemblySolver |
+| 6 | ChannelTransientAnalysisSolver |
 
 ```mermaid
 flowchart LR
@@ -182,8 +182,8 @@ flowchart LR
   s1["CopperGeometryExtractionSolver<br/>All planned channel simulations, one item per step"]
   s2["TransmissionLineRlgcSolver<br/>All planned channel simulations, one item per step"]
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
-  s4["RouteNetworkSolver<br/>All planned channel simulations, one item per step"]
-  s5["RouteTransientSolver<br/>All planned channel simulations, one item per step"]
+  s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
+  s5["ChannelTransientAnalysisSolver<br/>All planned channel simulations, one item per step"]
   s0 --> s1
   s1 --> s2
   s2 --> s3
@@ -198,15 +198,15 @@ stateDiagram-v2
   TransientChannelSimulationPlanSolver --> CopperGeometryExtractionSolver: all channel simulations completed
   CopperGeometryExtractionSolver --> TransmissionLineRlgcSolver: all channel simulations completed
   TransmissionLineRlgcSolver --> ChannelNetlistSolver: all channel simulations completed
-  ChannelNetlistSolver --> RouteNetworkSolver: all channel simulations completed
-  RouteNetworkSolver --> RouteTransientSolver: all channel simulations completed
-  RouteTransientSolver --> [*]
+  ChannelNetlistSolver --> ChannelNetworkAssemblySolver: all channel simulations completed
+  ChannelNetworkAssemblySolver --> ChannelTransientAnalysisSolver: all channel simulations completed
+  ChannelTransientAnalysisSolver --> [*]
   TransientChannelSimulationPlanSolver --> failed: invalid channel simulation input, including undeclared aggressors
   CopperGeometryExtractionSolver --> failed
   TransmissionLineRlgcSolver --> failed
   ChannelNetlistSolver --> failed
-  RouteNetworkSolver --> failed
-  RouteTransientSolver --> failed
+  ChannelNetworkAssemblySolver --> failed
+  ChannelTransientAnalysisSolver --> failed
   failed --> [*]
 ```
 <!-- routed-stages:end -->

@@ -104,7 +104,10 @@ async function stages({
   const seen = new Set<string>()
   let progress = performance.now()
   while (!root.solved) {
-    if (root.getCurrentStageName() === "RouteTransientSolver" && !execute) {
+    if (
+      root.getCurrentStageName() === "ChannelTransientAnalysisSolver" &&
+      !execute
+    ) {
       await render({
         circuit,
         name: `${name}-5-transient-pending`,
@@ -120,7 +123,7 @@ async function stages({
         (entry) => entry.solverName === stage,
       )
       const solver = root.getSolver(stage)!
-      if (stage === "RouteTransientSolver") {
+      if (stage === "ChannelTransientAnalysisSolver") {
         await render({
           circuit,
           name: `${name}-5-transient-failed`,
@@ -190,7 +193,7 @@ async function stages({
       progress = performance.now()
     }
   }
-  const compiled = root.stageOutput("RouteNetworkSolver").value[0]
+  const compiled = root.stageOutput("ChannelNetworkAssemblySolver").value[0]
   await writeFile(
     join(output, `${name}.evidence.json`),
     JSON.stringify(compiled.evidence),

@@ -1,8 +1,11 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { formatSpiceVectors } from "../../src/observation"
-import { type RoutedDeck, RouteTransientSolver } from "../../src/simulation"
-import { routedRequest } from "../../src/simulation/route-transient"
+import {
+  ChannelTransientAnalysisSolver,
+  type RoutedDeck,
+} from "../../src/simulation"
+import { routedRequest } from "../../src/simulation/channel-transient-analysis"
 import type { RunSolver, SolverResult } from "../../src/solver"
 
 const compiled: RoutedDeck = {
@@ -46,8 +49,8 @@ function response({
 }
 
 /** Inject one synthetic response for parser and lifecycle checks. */
-function solver(runSolver: RunSolver): RouteTransientSolver {
-  return new RouteTransientSolver({
+function solver(runSolver: RunSolver): ChannelTransientAnalysisSolver {
+  return new ChannelTransientAnalysisSolver({
     compiled,
     artifactPrefix: "test",
     context: { runSolver, progress: (): void => undefined },
@@ -120,7 +123,7 @@ function replaceWaveform({
 }
 
 /** A rejected run must enter the failure state with no published capture. */
-function assertFailed(stage: RouteTransientSolver): void {
+function assertFailed(stage: ChannelTransientAnalysisSolver): void {
   assert.equal(stage.failed, true)
   assert.throws(() => stage.getOutput(), /incomplete/)
 }
@@ -185,11 +188,13 @@ import {
 
 test("live stage uses the shared waveform atlas for completed samples and failure diagnostics", async () => {
   const { root } = await routedVisualFixture()
-  const stage = root.getSolver<RouteTransientSolver>("RouteTransientSolver")!
+  const stage = root.getSolver<ChannelTransientAnalysisSolver>(
+    "ChannelTransientAnalysisSolver",
+  )!
   assertPlanDrawingSnapshot({
     drawing: stage.visualize(),
     module: "simulation",
-    name: "route-transient",
+    name: "channel-transient-analysis",
   })
   const curves = stage
     .visualize()
@@ -214,7 +219,7 @@ test("live stage uses the shared waveform atlas for completed samples and failur
   )
   assert.deepEqual(
     root
-      .stageOutput("RouteTransientSolver")
+      .stageOutput("ChannelTransientAnalysisSolver")
       .value[0].probes.map((probe) => probe.name),
     ["DATA_0", "VICTIM_0", "VICTIM_1"],
   )

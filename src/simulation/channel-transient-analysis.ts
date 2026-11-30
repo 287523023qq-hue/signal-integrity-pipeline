@@ -38,7 +38,7 @@ export function routedRequest(
 }
 
 /** One async step invokes ngspice once and admits only complete real probe waveforms. */
-export class RouteTransientSolver extends BaseSolver {
+export class ChannelTransientAnalysisSolver extends BaseSolver {
   override MAX_ITERATIONS = Infinity
   private output?: Produced<RoutedCapture>
   private running = false
@@ -100,7 +100,7 @@ export class RouteTransientSolver extends BaseSolver {
   }
   /** The runtime capability must be supplied again when constructing a new solver. */
   override getConstructorParams(): ConstructorParameters<
-    typeof RouteTransientSolver
+    typeof ChannelTransientAnalysisSolver
   > {
     return [this.input]
   }

@@ -7,11 +7,11 @@ import {
   type RoutedStageSolver,
 } from "../../src/pipeline"
 import {
+  ChannelNetworkAssemblySolver,
   type RoutedDeck,
   type RouteNetworkInput,
-  RouteNetworkSolver,
 } from "../../src/simulation"
-import { routedRequest } from "../../src/simulation/route-transient"
+import { routedRequest } from "../../src/simulation/channel-transient-analysis"
 import { quietDriverIbis } from "../fixtures/routed-visual-fixture"
 import { renderTwoTracePlanInput } from "../fixtures/two-trace-plan-input"
 import Single from "../fixtures/unit-single-ended"
@@ -34,8 +34,10 @@ async function routedNetwork(): Promise<NetworkStage> {
     },
   }
   const root = new RoutedPipelineSolver({ input, context: solverContext })
-  root.solveUntilStage("RouteTransientSolver")
-  const network = root.getSolver<NetworkStage>(RouteNetworkSolver.name)!
+  root.solveUntilStage("ChannelTransientAnalysisSolver")
+  const network = root.getSolver<NetworkStage>(
+    ChannelNetworkAssemblySolver.name,
+  )!
   testNetwork = network
   return network
 }
@@ -114,25 +116,24 @@ import {
   routedVisualFixture,
 } from "../fixtures/routed-visual"
 
-test("two-trace TSX route-network visual SVG snapshot", async () => {
+test("two-trace TSX channel-network-assembly visual SVG snapshot", async () => {
   const { root } = await routedVisualFixture()
   assertPlanDrawingSnapshot({
     drawing: root
-      .getSolver<RouteNetworkSolver>("RouteNetworkSolver")!
+      .getSolver<ChannelNetworkAssemblySolver>("ChannelNetworkAssemblySolver")!
       .visualize(),
     module: "simulation",
-    name: "route-network",
+    name: "channel-network-assembly",
   })
 })
 
 test("rejected network drawing retains physical context and shows its red reason", async () => {
   const { root } = await routedVisualFixture()
-  const stage =
-    root.getSolver<RoutedStageSolver<RouteNetworkInput, RoutedDeck>>(
-      "RouteNetworkSolver",
-    )!
+  const stage = root.getSolver<
+    RoutedStageSolver<RouteNetworkInput, RoutedDeck>
+  >("ChannelNetworkAssemblySolver")!
   const [[params]] = stage.getConstructorParams()
-  const rejected = new RouteNetworkSolver(params)
+  const rejected = new ChannelNetworkAssemblySolver(params)
   // Drawing-only failure state; the real DDR render separately exercises the 1,024-cell admission gate.
   rejected.failed = true
   rejected.error =
@@ -146,7 +147,7 @@ test("rejected network drawing retains physical context and shows its red reason
   assertPlanDrawingSnapshot({
     drawing,
     module: "simulation",
-    name: "route-network-rejected",
+    name: "channel-network-assembly-rejected",
   })
 })
 
@@ -186,8 +187,8 @@ async function assertConstantHighCapture({
     input: { circuitJson, ibisSources },
     context: { progress: (): void => undefined, runSolver: solve },
   })
-  root.solveUntilStage("RouteTransientSolver")
-  const compiled = root.stageOutput("RouteNetworkSolver").value[0]
+  root.solveUntilStage("ChannelTransientAnalysisSolver")
+  const compiled = root.stageOutput("ChannelNetworkAssemblySolver").value[0]
   const driver = circuitJson.find(
     (record) => record.type === "simulation_pcb_driver_receiver_channel",
   )?.driver

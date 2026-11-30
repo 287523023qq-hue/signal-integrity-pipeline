@@ -119,7 +119,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {
   RoutedPipelineSolver,
-  RouteTransientSolver,
+  ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
   transmittedBits,
 } from '@tscircuit/signal-integrity-pipeline'
@@ -137,7 +137,7 @@ const solver = new RoutedPipelineSolver({
 solver.solve()
 assert.deepEqual(solver.getOutput().channelSimulations, [])
 const publicFunctions = [
-  RouteTransientSolver,
+  ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
   transmittedBits,
   createNativeSolver,

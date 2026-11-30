@@ -136,8 +136,9 @@ try {
       stats[name] = solver.stats
       stageStart = performance.now()
       console.log("Completed", name, timings[name], solver.stats)
-      if (name === "RouteNetworkSolver") {
-        const compiled = root.stageOutput("RouteNetworkSolver").value[0]
+      if (name === "ChannelNetworkAssemblySolver") {
+        const compiled = root.stageOutput("ChannelNetworkAssemblySolver")
+          .value[0]
         await writeFile(
           join(output, "evidence.json"),
           JSON.stringify(compiled.evidence),
@@ -170,7 +171,7 @@ try {
     join(output, "evidence.json"),
     JSON.stringify(channelSimulation.compiled.evidence),
   )
-  const stage = root.getSolver("RouteTransientSolver")!
+  const stage = root.getSolver("ChannelTransientAnalysisSolver")!
   await render({ name: "stage-6", drawing: stage.visualize() })
   const probes = channelSimulation.capture.probes.map(
     ({ name, voltageLevels }) => ({
@@ -198,7 +199,7 @@ try {
     probes,
   })
 } catch (error) {
-  const stage = root.getSolver("RouteTransientSolver")
+  const stage = root.getSolver("ChannelTransientAnalysisSolver")
   const reason = ddrFailureReason(error)
   if (stage)
     await render({ name: "stage-6-failed", drawing: stage.visualize() })

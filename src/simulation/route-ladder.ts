@@ -3,13 +3,13 @@ import { causalLossPoles, causalLossResponse } from "../extraction"
 import { hypotenuse, type Snapshot } from "../kernel"
 import type { SolvedWireSection, TransmissionLineRlgc } from "../rlgc"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
+import type { RouteEndpoint } from "./channel-network-assembly"
 import {
   RouteEnergy,
   seriesEnergy,
   shuntEnergy,
   skinEnergy,
 } from "./route-energy"
-import type { RouteEndpoint } from "./route-network"
 
 /** Significant digits kept from the field-derived skin resistance. */
 const SKIN_RESISTANCE_PRECISION = 9
