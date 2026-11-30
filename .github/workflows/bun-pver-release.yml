@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,18 @@ jobs:
       - run: npm install --global pver@0.0.43
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      # Same model and ngspice setup as Bun Test; vendor tests need both.
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: vendor-ibis-models-${{ hashFiles('examples/vendor-models.lock.json') }}
+      - run: bun run fetch:vendor-models
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ngspice=42+ds-3build1
       - run: bun test
+        env:
+          IBIS_MODEL_DIR: models
       - run: bun run test:package
       - name: Tag the next version
         # git + package-json only: bump the version in the tag commit and push
