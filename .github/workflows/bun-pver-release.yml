@@ -33,20 +33,15 @@ jobs:
           bun-version: '1.3.14'
       - run: npm install --global pver@0.0.43
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      # Same model and ngspice setup as Bun Test; vendor tests need both.
-      - uses: actions/cache@v4
-        with:
-          path: models
-          key: vendor-ibis-models-${{ hashFiles('examples/vendor-models.lock.json') }}
-      - run: bun run fetch:vendor-models
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ngspice=42+ds-3build1
-      - run: bun test
-        env:
-          IBIS_MODEL_DIR: models
+      # Tests and type checks run in Bun Test and Type Check; don't let them
+      # block a release.
       - run: bun run test:package
+      # The tag commit never reaches main, so main's package.json version goes
+      # stale. Start pver from the latest tag; pver commits this with its bump.
+      - name: Start from the latest released version
+        run: |
+          LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$LATEST" ]; then npm pkg set version="${LATEST#v}"; fi
       - name: Tag the next version
         # git + package-json only: bump the version in the tag commit and push
         # the tag. No npm publication and no push to main.
