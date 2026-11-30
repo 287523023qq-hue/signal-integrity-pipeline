@@ -47,6 +47,12 @@ jobs:
         env:
           IBIS_MODEL_DIR: models
       - run: bun run test:package
+      # The tag commit never reaches main, so main's package.json version goes
+      # stale. Start pver from the latest tag; pver commits this with its bump.
+      - name: Start from the latest released version
+        run: |
+          LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$LATEST" ]; then npm pkg set version="${LATEST#v}"; fi
       - name: Tag the next version
         # git + package-json only: bump the version in the tag commit and push
         # the tag. No npm publication and no push to main.
