@@ -18,7 +18,7 @@ import {
 } from "../board"
 import { type Matrix, validateMatrix } from "../extraction"
 import { hypotenuse, type Snapshot } from "../kernel"
-import type { RouteEndpoint } from "./route-network"
+import type { RouteEndpoint } from "./channel-network-assembly"
 
 /** Vacuum permittivity in farads per metre. */
 const VACUUM_PERMITTIVITY = 8.8541878128e-12

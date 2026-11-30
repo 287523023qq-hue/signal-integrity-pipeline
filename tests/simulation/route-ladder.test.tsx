@@ -9,11 +9,11 @@ import {
   type TransmissionLineRlgc,
   TransmissionLineRlgcSolver,
 } from "../../src/rlgc"
+import type { RouteEndpoint } from "../../src/simulation/channel-network-assembly"
 import {
   type RouteLadder,
   routeLadder,
 } from "../../src/simulation/route-ladder"
-import type { RouteEndpoint } from "../../src/simulation/route-network"
 import { renderRoutedCopper } from "../fixtures/routed-copper"
 import { solveBoardCopperGeometry } from "../fixtures/transmission-line-rlgc"
 import {

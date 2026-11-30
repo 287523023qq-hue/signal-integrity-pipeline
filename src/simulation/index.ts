@@ -3,7 +3,7 @@
  * Owns: SimulationPlan declaration from simulation_* records (timing, probes, stimuli, pin
  * states), electrical node mapping + ideal sources/passives, the converter run definition per
  * model, the channel netlist (ChannelNetlistSolver), the routed ladder/network deck
- * (RouteNetworkSolver), and the live transient (RouteTransientSolver).
+ * (ChannelNetworkAssemblySolver), and the live transient (ChannelTransientAnalysisSolver).
  * Artifacts: electrical-node-map.json, simulation.cir, evidence.json and the transient capture.
  * Imports: kernel, solver, board, extraction, observation, buffers.
  */
@@ -18,6 +18,8 @@ export {
   ChannelNetlistStage,
   type ChannelNetlistStageInput,
 } from "./channel-netlist-stage"
+export { ChannelNetworkAssemblySolver } from "./channel-network-assembly"
+export { ChannelTransientAnalysisSolver } from "./channel-transient-analysis"
 export { buildConnectionGraph, findConnectionPath } from "./connection-paths"
 export {
   generalDeclarations,
@@ -42,9 +44,7 @@ export type {
   TraceContacts,
 } from "./route-inputs"
 export { type RouteLadder, routeLadder } from "./route-ladder"
-export { RouteNetworkSolver } from "./route-network"
 export { routeOblique } from "./route-oblique"
-export { RouteTransientSolver } from "./route-transient"
 export {
   barrelCapacitance,
   barrelInductance,

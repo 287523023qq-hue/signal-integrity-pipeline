@@ -39,8 +39,8 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       input: { circuitJson: circuit, ibisSources: sources },
       context: port,
     })
-    solver.solveUntilStage("RouteTransientSolver")
-    const result = solver.stageOutput("RouteNetworkSolver").value[0]
+    solver.solveUntilStage("ChannelTransientAnalysisSolver")
+    const result = solver.stageOutput("ChannelNetworkAssemblySolver").value[0]
     assert.equal(
       result.probes.length,
       3,

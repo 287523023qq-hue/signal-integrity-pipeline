@@ -6,7 +6,10 @@ import {
   CopperGeometryExtractionSolver,
 } from "../../src/board"
 import { RoutedStageSolver } from "../../src/pipeline"
-import { type RoutedCapture, RouteTransientSolver } from "../../src/simulation"
+import {
+  ChannelTransientAnalysisSolver,
+  type RoutedCapture,
+} from "../../src/simulation"
 import { routedVisualFixture } from "../fixtures/routed-visual"
 
 test("a flat stage drains real TSX channel simulation inputs in order and retains the last drawing", async () => {
@@ -43,7 +46,7 @@ test("a flat stage drains real TSX channel simulation inputs in order and retain
 test("an empty transient stage completes synchronously without invoking the runtime", () => {
   const stage = new RoutedStageSolver({
     inputs: [],
-    solverClass: RouteTransientSolver,
+    solverClass: ChannelTransientAnalysisSolver,
   })
   stage.solve()
   assert.deepEqual(stage.getOutput(), { value: [], artifacts: [] })
@@ -52,9 +55,11 @@ test("an empty transient stage completes synchronously without invoking the runt
 
 test("a failing channel simulation stops the flat stage before later channel simulations or partial outputs", async () => {
   const { root } = await routedVisualFixture(2)
-  type Input = ReturnType<RouteTransientSolver["getConstructorParams"]>[0]
+  type Input = ReturnType<
+    ChannelTransientAnalysisSolver["getConstructorParams"]
+  >[0]
   const transient = root.getSolver<RoutedStageSolver<Input, RoutedCapture>>(
-    "RouteTransientSolver",
+    "ChannelTransientAnalysisSolver",
   )!
   const [inputs] = transient.getConstructorParams()
   let calls = 0
@@ -69,7 +74,7 @@ test("a failing channel simulation stops the flat stage before later channel sim
         },
       },
     })),
-    solverClass: RouteTransientSolver,
+    solverClass: ChannelTransientAnalysisSolver,
   })
   await assert.rejects(stage.solveAsync(), /bounded engine failure/)
   assert.equal(calls, 1)

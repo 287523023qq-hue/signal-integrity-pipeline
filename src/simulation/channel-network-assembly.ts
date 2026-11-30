@@ -32,6 +32,7 @@ import {
   snapshot,
 } from "../kernel"
 import { branchSaves } from "./branch-saves"
+import { routedRequest } from "./channel-transient-analysis"
 import { namespaceSpice } from "./netlist"
 import type { RoutedDeck, RouteNetworkInput } from "./route-inputs"
 import {
@@ -41,7 +42,6 @@ import {
   routeLadderSteps,
 } from "./route-ladder"
 import { routeOblique } from "./route-oblique"
-import { routedRequest } from "./route-transient"
 import { routeTransitions } from "./route-transitions"
 import { routedControl } from "./routed-control"
 import { spiceSubcircuitHeader, spiceWords } from "./spice-header"
@@ -66,7 +66,7 @@ const PIVOT_TOLERANCE = "0.1"
 const MINIMUM_DRAWN_COUPLING = 0.01
 
 /** Physical node identity, coupled ladders, corrections and the single deck assembly. */
-export class RouteNetworkSolver extends BaseSolver {
+export class ChannelNetworkAssemblySolver extends BaseSolver {
   override MAX_ITERATIONS = Infinity
   private steps?: Generator<void, Produced<RoutedDeck>>
   private output?: Produced<RoutedDeck>
@@ -469,7 +469,7 @@ export class RouteNetworkSolver extends BaseSolver {
   }
   /** Input snapshots only. */
   override getConstructorParams(): ConstructorParameters<
-    typeof RouteNetworkSolver
+    typeof ChannelNetworkAssemblySolver
   > {
     return [this.input]
   }

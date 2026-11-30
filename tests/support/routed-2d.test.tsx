@@ -26,7 +26,7 @@ import {
   routeTransitions,
 } from "../../src/simulation"
 import { projectAcGroundedSeries } from "../../src/simulation/ac-grounded-series"
-import type { RouteEndpoint } from "../../src/simulation/route-network"
+import type { RouteEndpoint } from "../../src/simulation/channel-network-assembly"
 import { RoutedBoard, ViaPadBoard } from "../fixtures/routed-2d"
 import { renderCoreSignals } from "./core-render"
 

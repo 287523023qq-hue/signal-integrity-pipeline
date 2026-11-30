@@ -29,10 +29,10 @@ import { type TransmissionLineRlgc, TransmissionLineRlgcSolver } from "../rlgc"
 import {
   type ChannelNetlist,
   ChannelNetlistStage,
+  ChannelNetworkAssemblySolver,
+  ChannelTransientAnalysisSolver,
   type RoutedCapture,
   type RoutedDeck,
-  RouteNetworkSolver,
-  RouteTransientSolver,
   receiverThreshold,
 } from "../simulation"
 import type { SolverContext } from "../solver"
@@ -94,8 +94,8 @@ export const routedStages = [
     ],
   ),
   definePipelineStep(
-    "RouteNetworkSolver",
-    routedStage(RouteNetworkSolver),
+    "ChannelNetworkAssemblySolver",
+    routedStage(ChannelNetworkAssemblySolver),
     (p: RoutedPipelineSolver) => [
       p
         .stageOutput("TransientChannelSimulationPlanSolver")
@@ -117,27 +117,29 @@ export const routedStages = [
     ],
   ),
   definePipelineStep(
-    "RouteTransientSolver",
-    routedStage(RouteTransientSolver),
+    "ChannelTransientAnalysisSolver",
+    routedStage(ChannelTransientAnalysisSolver),
     (p: RoutedPipelineSolver) => [
-      p.stageOutput("RouteNetworkSolver").value.map((compiled, i) => ({
-        compiled,
-        board: p.stageOutput("CopperGeometryExtractionSolver").value[i],
-        artifactPrefix: p.stageOutput("TransientChannelSimulationPlanSolver")
-          .value[i].sections.artifactPrefix,
-        context: p.context,
-        threshold: receiverThreshold({
-          ibisSources: p.inputProblem.ibisSources,
-          models: p.stageOutput("ChannelNetlistSolver").value[i].models,
-          receivers: new Set(
-            p
-              .stageOutput("ChannelNetlistSolver")
-              .value[i].receiverPaths.map(
-                ({ toSourcePortId }) => toSourcePortId,
-              ),
-          ),
-        }),
-      })),
+      p
+        .stageOutput("ChannelNetworkAssemblySolver")
+        .value.map((compiled, i) => ({
+          compiled,
+          board: p.stageOutput("CopperGeometryExtractionSolver").value[i],
+          artifactPrefix: p.stageOutput("TransientChannelSimulationPlanSolver")
+            .value[i].sections.artifactPrefix,
+          context: p.context,
+          threshold: receiverThreshold({
+            ibisSources: p.inputProblem.ibisSources,
+            models: p.stageOutput("ChannelNetlistSolver").value[i].models,
+            receivers: new Set(
+              p
+                .stageOutput("ChannelNetlistSolver")
+                .value[i].receiverPaths.map(
+                  ({ toSourcePortId }) => toSourcePortId,
+                ),
+            ),
+          }),
+        })),
     ],
   ),
 ] as const satisfies readonly PipelineStep<BaseSolver>[]
@@ -150,8 +152,8 @@ interface RoutedStageOutputs {
   CopperGeometryExtractionSolver: RoutedStageOutput<CopperGeometry>
   TransmissionLineRlgcSolver: RoutedStageOutput<TransmissionLineRlgc>
   ChannelNetlistSolver: RoutedStageOutput<ChannelNetlist>
-  RouteNetworkSolver: RoutedStageOutput<RoutedDeck>
-  RouteTransientSolver: RoutedStageOutput<RoutedCapture>
+  ChannelNetworkAssemblySolver: RoutedStageOutput<RoutedDeck>
+  ChannelTransientAnalysisSolver: RoutedStageOutput<RoutedCapture>
 }
 
 /** A routed channel simulation’s compiled network and transient capture. */
@@ -206,8 +208,8 @@ export class RoutedPipelineSolver extends BasePipelineSolver<TransientChannelSim
       ledger = ledger.add(output.artifacts)
     }
     const plans = this.stageOutput("TransientChannelSimulationPlanSolver").value
-    const compiled = this.stageOutput("RouteNetworkSolver").value
-    const captures = this.stageOutput("RouteTransientSolver").value
+    const compiled = this.stageOutput("ChannelNetworkAssemblySolver").value
+    const captures = this.stageOutput("ChannelTransientAnalysisSolver").value
     const channelSimulations = plans.map((plan, i) => ({
       id: plan.simulationPcbTransientChannelSimulationId,
       name: plan.name,
@@ -299,7 +301,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<TransientChannelSim
   /** A completed pipeline follows the final transient; earlier stages keep their own drawings. */
   override finalVisualize(): GraphicsObject {
     return (
-      this.getSolver("RouteTransientSolver")?.visualize() ??
+      this.getSolver("ChannelTransientAnalysisSolver")?.visualize() ??
       this.initialVisualize()
     )
   }
