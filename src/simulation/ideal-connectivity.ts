@@ -1,7 +1,12 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type { SourceTrace } from "circuit-json"
 import { findConnectedNetworks } from "circuit-json-to-connectivity-map"
-import { type SourceNetId, type SourcePortId, sourcePinTies } from "../board"
+import {
+  type PassiveBridge,
+  type SourceNetId,
+  type SourcePortId,
+  sourcePinTies,
+} from "../board"
 import {
   buildConnectionGraph,
   type ConnectionGraph,
@@ -245,13 +250,15 @@ export interface IdealConnectivity {
   wireConnections: SourceContactId[][]
 }
 
-/** Join source traces and internal pin ties, with routed copper removed. */
+/** Join source traces, internal pin ties and selected shorts, with routed copper removed. */
 export function resolveIdealConnectivity({
   db,
   traceContacts,
+  passiveShorts,
 }: {
   db: CircuitJsonUtilObjects
   traceContacts: readonly TraceContacts[]
+  passiveShorts: readonly PassiveBridge[]
 }): IdealConnectivity {
   const extracted = new Set(
     traceContacts.map((contacts) => contacts.sourceTraceId),
@@ -259,7 +266,7 @@ export function resolveIdealConnectivity({
   const ideal = db.source_trace
     .list()
     .filter((trace) => !extracted.has(trace.source_trace_id))
-  const pinTies = sourcePinTies(db)
+  const pinTies = [...sourcePinTies(db), ...passiveShorts]
   const explicitGroups = groupConnectedVertices([
     ...ideal.map((trace) => [...trace.connected_source_port_ids]),
     ...pinTies,
