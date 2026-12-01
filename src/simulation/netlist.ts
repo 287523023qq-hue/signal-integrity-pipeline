@@ -1,9 +1,10 @@
 /* eslint-disable local/max-file-lines -- SPICE source generation and its shared deck namespacing stay together. */
 // Electrical sources and SPICE namespacing for the routed deck.
-import { cju } from "@tscircuit/circuit-json-util"
+import { type CircuitJsonUtilObjects, cju } from "@tscircuit/circuit-json-util"
 import type { SimulationVoltageSource } from "circuit-json"
 import {
   type CircuitJson,
+  type PassiveBridge,
   type SourceNetId,
   type SourcePortId,
   selectPort,
@@ -365,6 +366,34 @@ export function passiveSelectionComponents({
   })
 }
 
+/** A built-in zero-ohm resistor is an ideal connection between its terminals. */
+function isZeroOhmResistor(component: PassiveSourceComponent): boolean {
+  return component.ftype === "simple_resistor" && component.resistance === 0
+}
+
+/** Find selected two-terminal shorts whose built-in model is used. */
+export function selectedPassiveShorts({
+  db,
+  modeling,
+}: {
+  db: CircuitJsonUtilObjects
+  modeling: Snapshot<SimulationModeling>
+}): PassiveBridge[] {
+  const components = db.source_component.list()
+  return (modeling.passiveComponents ?? []).flatMap(
+    (selection): PassiveBridge[] => {
+      const selected = passiveSelectionComponents({ components, selection })
+      if (selected.length !== 1 || !isZeroOhmResistor(selected[0])) return []
+      const { source_component_id } = selected[0]
+      if (db.simulation_spice_subcircuit.getWhere({ source_component_id }))
+        return []
+      const ports = db.source_port.list({ source_component_id })
+      if (ports.length !== 2) return []
+      return [[ports[0].source_port_id, ports[1].source_port_id]]
+    },
+  )
+}
+
 /**
  * Turns physical voltage sources, declared supplies and selected passives into SPICE lines.
  * Fails when a source is shorted, floating or unsupported, because this backend never invents rails.
@@ -499,6 +528,7 @@ export function electricalSources({
         "passive_capability",
         `${component.name}: expected two physical ports`,
       )
+    if (isZeroOhmResistor(component)) continue
     const pos = nodes.node(ports[0].source_port_id)
     const neg = nodes.node(ports[1].source_port_id)
     let kind: "R" | "C" | "L"

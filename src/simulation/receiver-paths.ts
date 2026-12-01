@@ -29,6 +29,7 @@ import {
   resolveIdealConnectivity,
   type SourceContactId,
 } from "./ideal-connectivity"
+import { selectedPassiveShorts } from "./netlist"
 import type { TraceContacts } from "./route-inputs"
 import { collectSignalRailIds } from "./signal-rails"
 import { type ChannelSegment, connectTraces } from "./trace-connections"
@@ -229,7 +230,12 @@ export function buildReceiverGraphs({
   traceContacts: readonly TraceContacts[]
   channels: readonly SimulationPcbDriverReceiverChannel[]
 }): ReceiverGraphs {
-  const idealConnectivity = resolveIdealConnectivity({ db, traceContacts })
+  const passiveShorts = selectedPassiveShorts({ db, modeling })
+  const idealConnectivity = resolveIdealConnectivity({
+    db,
+    traceContacts,
+    passiveShorts,
+  })
   const physicalTraceConnections = connectTraces({
     traceContacts,
     getVertexId: (sourcePortId) => sourcePortId,
@@ -256,7 +262,7 @@ export function buildReceiverGraphs({
       ]),
     ],
   })
-  const physical = [
+  const physical: ReceiverConnection[] = [
     ...physicalTraceConnections,
     ...seriesBridges.map(([fromSourcePortId, toSourcePortId]) => ({
       fromVertexId: fromSourcePortId,
@@ -264,9 +270,17 @@ export function buildReceiverGraphs({
       evidence: { fromSourcePortId, toSourcePortId },
     })),
   ]
-  const idealConnections = physical.map(({ evidence }) =>
-    projectReceiverConnection({ evidence, groups: idealConnectivity.groups }),
-  )
+  // Keep the physical jumper in receiver paths, but omit its collapsed edge.
+  const shortPorts = new Set(passiveShorts.flat())
+  const idealConnections = physical
+    .filter(
+      ({ evidence }) =>
+        evidence.sourceTraceId !== undefined ||
+        !shortPorts.has(evidence.fromSourcePortId),
+    )
+    .map(({ evidence }) =>
+      projectReceiverConnection({ evidence, groups: idealConnectivity.groups }),
+    )
   return {
     ...idealConnectivity,
     physical: buildConnectionGraph(physical),
