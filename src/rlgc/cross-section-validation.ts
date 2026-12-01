@@ -54,7 +54,7 @@ function validateConductors({ conductors, planes }: CrossSection): void {
       if (hasHorizontalOverlap && hasVerticalOverlap)
         fail({
           code: "cross_section_geometry",
-          text: "Conductor rectangles overlap or touch",
+          text: `Conductor rectangles overlap or touch: conductor ${a.conductorId} (x ${a.xMm} mm, z ${a.zMm} mm, ${a.widthMm} x ${a.thicknessMm} mm) and conductor ${b.conductorId} (x ${b.xMm} mm, z ${b.zMm} mm, ${b.widthMm} x ${b.thicknessMm} mm)`,
         })
     }
   }
