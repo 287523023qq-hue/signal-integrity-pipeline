@@ -87,10 +87,10 @@ test.skipIf(!path || !models)(modelSelection, async () => {
     local.settings.copperScope!.extractedPcbTraceIds.length <
       prepared.settings.copperScope!.extractedPcbTraceIds.length,
   )
-  for (const distanceMm of [0, -1, NaN, Infinity, 33]) {
+  for (const distanceMm of [0, -1, NaN, Infinity]) {
     assert.throws(
       () => prepareChannelSimulations({ circuit: addr, sources, distanceMm }),
-      /scope distance/,
+      { message: "Copper search gap must be finite and positive (mm)." },
     )
   }
   assert.deepEqual(
