@@ -371,7 +371,7 @@ function isZeroOhmResistor(component: PassiveSourceComponent): boolean {
   return component.ftype === "simple_resistor" && component.resistance === 0
 }
 
-/** Find selected two-terminal shorts whose built-in model is used. */
+/** @internal Find selected two-terminal shorts whose built-in model is used. */
 export function selectedPassiveShorts({
   db,
   modeling,
