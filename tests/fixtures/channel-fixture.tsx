@@ -13,12 +13,14 @@ type ChannelRouteScenario =
 /** A logical driver-to-receiver connection with optional series copper. */
 export function ChannelFixture({
   route,
+  seriesResistance = "33",
   namedNets = false,
   separateClampRail = false,
   short,
   children,
 }: {
   route: ChannelRouteScenario
+  seriesResistance?: string
   namedNets?: boolean
   separateClampRail?: boolean
   children?: React.ReactNode
@@ -62,7 +64,7 @@ export function ChannelFixture({
         <>
           <resistor
             name="RS"
-            resistance="33"
+            resistance={seriesResistance}
             pcbX={0}
             footprint={
               <footprint>
