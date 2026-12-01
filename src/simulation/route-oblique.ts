@@ -144,13 +144,18 @@ export function routeOblique({
         })
         continue
       }
-      const synthetic = {
-        ...slice,
-        wires: [a, b],
-      }
+      // Quantisation is explicit and limited to 1 um transverse spacing, below route-file precision.
+      const distanceMm =
+        Math.ceil(near.distanceMm * MICROMETRES_PER_MM) / MICROMETRES_PER_MM
       const section = buildCrossSection({
         geometry,
-        wireSection: synthetic,
+        wireSection: {
+          ...slice,
+          wires: [
+            { ...a, lateralOffsetMm: 0 },
+            { ...b, lateralOffsetMm: distanceMm },
+          ],
+        },
         materials,
       })
       const shielded = section.conductors.some((conductor) => {
@@ -170,10 +175,6 @@ export function routeOblique({
         })
         continue
       }
-      // Quantisation is explicit and limited to 1 um transverse spacing, below route-file precision.
-      section.conductors[1].xMm =
-        Math.ceil(section.conductors[1].xMm * MICROMETRES_PER_MM) /
-        MICROMETRES_PER_MM
       const key = JSON.stringify(section)
       let capacitancePerM = cache.get(key)
       if (capacitancePerM === undefined) {
