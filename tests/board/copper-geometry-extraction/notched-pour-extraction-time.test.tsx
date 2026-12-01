@@ -54,7 +54,7 @@ function getMeanderPoints({
   }).flat()
 }
 
-test.failing(
+test(
   "extracts meanders beside a many-vertex pour notch within budget",
   async () => {
     const circuit = await renderCopperGeometryBoard({

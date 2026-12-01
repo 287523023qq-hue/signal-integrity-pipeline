@@ -10,6 +10,7 @@ import {
   MIN_WIRE_LENGTH_MM,
   measureChordDistanceMm,
 } from "./copper-geometry-wire"
+import { getRingBounds } from "./geometry/polygon"
 import type { CopperPoint } from "./geometry/types"
 
 /** Limit edge references to the local neighborhood of ordinary board thicknesses. */
@@ -34,6 +35,21 @@ export function measurePourGapMm({
     }
   }
   return gapMm
+}
+
+/** A lower bound on measurePourGapMm: the distance from the point to the pour's outer bounding box. */
+export function measurePourBoundsGapMm({
+  point,
+  pour,
+}: {
+  point: Snapshot<CopperPoint>
+  pour: Snapshot<ReferencePour>
+}): number {
+  const [minX, minY, maxX, maxY] = getRingBounds(pour.polygon[0])
+  return Math.hypot(
+    Math.max(minX - point[0], 0, point[0] - maxX),
+    Math.max(minY - point[1], 0, point[1] - maxY),
+  )
 }
 
 /** An interval along a section's canonical longitudinal axis, in millimetres. */
@@ -65,8 +81,42 @@ function getEdgeInterval({
   return { startMm: Math.min(...positionsMm), endMm: Math.max(...positionsMm) }
 }
 
+/** Coverage depends only on the wire, the pour and their vertical gap, so it is reused across intervals. */
+const edgeCoverageCache = new WeakMap<
+  Snapshot<TraceWire>,
+  WeakMap<Snapshot<ReferencePour>, Map<number, LongitudinalInterval[]>>
+>()
+
 /** Ranges where a pour's edge is within the combined lateral and vertical limit. */
 export function getEdgeCoverage({
+  wire,
+  pour,
+  verticalGapMm,
+}: {
+  wire: Snapshot<TraceWire>
+  pour: Snapshot<ReferencePour>
+  verticalGapMm: number
+}): LongitudinalInterval[] {
+  let byPour = edgeCoverageCache.get(wire)
+  if (!byPour) {
+    byPour = new WeakMap()
+    edgeCoverageCache.set(wire, byPour)
+  }
+  let byGap = byPour.get(pour)
+  if (!byGap) {
+    byGap = new Map()
+    byPour.set(pour, byGap)
+  }
+  let coverage = byGap.get(verticalGapMm)
+  if (!coverage) {
+    coverage = computeEdgeCoverage({ wire, pour, verticalGapMm })
+    byGap.set(verticalGapMm, coverage)
+  }
+  return coverage
+}
+
+/** Ranges where a pour's edge is within the combined lateral and vertical limit. */
+function computeEdgeCoverage({
   wire,
   pour,
   verticalGapMm,
@@ -80,15 +130,28 @@ export function getEdgeCoverage({
     MAX_REFERENCE_EDGE_DISTANCE_MM ** 2 - verticalGapMm ** 2,
   )
   const [x, y] = wire.direction
+  const [originX, originY] = wire.startPoint
+  // Every capsule point lies within lateralLimitMm of its edge; twice that keeps the skip exact.
+  const skipOffsetMm = 2 * lateralLimitMm
   const line = new Line(new Point(...wire.startPoint), new Vector(-y, x))
   const edgeIntervals = pour.polygon
     .flatMap((ring) =>
       ring.flatMap((startPoint, index) => {
+        const endPoint = ring[(index + 1) % ring.length]
+        const startOffsetMm =
+          -(startPoint[0] - originX) * y + (startPoint[1] - originY) * x
+        const endOffsetMm =
+          -(endPoint[0] - originX) * y + (endPoint[1] - originY) * x
+        if (
+          (startOffsetMm > skipOffsetMm && endOffsetMm > skipOffsetMm) ||
+          (startOffsetMm < -skipOffsetMm && endOffsetMm < -skipOffsetMm)
+        )
+          return []
         const edgeInterval = getEdgeInterval({
           line,
           direction: wire.direction,
           startPoint,
-          endPoint: ring[(index + 1) % ring.length],
+          endPoint,
           lateralLimitMm,
         })
         if (!edgeInterval) return []

@@ -21,6 +21,7 @@ import {
   MIN_WIRE_LENGTH_MM,
   roundWireCoordinate,
 } from "./copper-geometry-wire"
+import { getRingBounds } from "./geometry/polygon"
 import type { CopperScope } from "./geometry/scope"
 
 /** Ignore negligible intervals and treat adjacent boundaries within this tolerance as coincident. */
@@ -84,8 +85,24 @@ function findSurfaceBoundariesMm({
 }): number[] {
   const [x, y] = wire.direction
   const boundariesMm: number[] = []
+  const first = getWirePoint({ wire, positionMm: wire.longitudinalMinMm })
+  const last = getWirePoint({ wire, positionMm: wire.longitudinalMaxMm })
+  // Kept boundaries lie within MIN_WIRE_LENGTH_MM of the wire, so pours whose bounds miss it add none.
+  const marginMm = MIN_WIRE_LENGTH_MM + SECTION_TOLERANCE_MM
+  const wireMinX = Math.min(first[0], last[0]) - marginMm
+  const wireMaxX = Math.max(first[0], last[0]) + marginMm
+  const wireMinY = Math.min(first[1], last[1]) - marginMm
+  const wireMaxY = Math.max(first[1], last[1]) + marginMm
   for (const pour of pours) {
     if (pour.layer === wire.layer) continue
+    const [minX, minY, maxX, maxY] = getRingBounds(pour.polygon[0])
+    if (
+      minX > wireMaxX ||
+      maxX < wireMinX ||
+      minY > wireMaxY ||
+      maxY < wireMinY
+    )
+      continue
     for (const ring of pour.polygon) {
       for (const [index, startPoint] of ring.entries()) {
         const endPoint = ring[(index + 1) % ring.length]
