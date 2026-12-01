@@ -16,7 +16,7 @@ const STROBE_UNIT_INTERVAL_SECONDS = 1.25e-9
 const modelsAvailable =
   vendorAvailable(am335x.file) && vendorAvailable(ddr3.file)
 
-test.failing.skipIf(!modelsAvailable)(
+test.skipIf(!modelsAvailable)(
   "compiles both DDR3 write strobe legs at 800 Mbps",
   async () => {
     const circuitJson = await renderCoreSignals(

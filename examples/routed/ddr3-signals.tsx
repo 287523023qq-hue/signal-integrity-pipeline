@@ -73,6 +73,8 @@ const FIRST_CLOCK_LANE = 22
 const DATA_MASK_LANE = 8
 const POSITIVE_STROBE_LANE = DATA_MASK_LANE + 1
 const NEGATIVE_STROBE_LANE = DATA_MASK_LANE + 2
+/** The AM335x fast 9 mA strobe pair settles before the next 800 Mbps edge. */
+const WRITE_STROBE_MODELS = { p: "Model_599", n: "Model_791" }
 /** The active clock leg switches after three bits; the other leg uses its complement. */
 const CLOCK_PATTERN = "0001111111111111"
 const COMPLEMENTARY_CLOCK_PATTERN = "1110000000000000"
@@ -92,8 +94,8 @@ function cpuModel({
     if (lane >= FIRST_CLOCK_LANE) return "Model_343"
     return options["driver-model"] ?? "Model_352"
   }
-  if (lane === POSITIVE_STROBE_LANE) return "Model_655"
-  if (lane === NEGATIVE_STROBE_LANE) return "Model_847"
+  if (lane === POSITIVE_STROBE_LANE) return WRITE_STROBE_MODELS.p
+  if (lane === NEGATIVE_STROBE_LANE) return WRITE_STROBE_MODELS.n
   return "Model_336"
 }
 
@@ -296,7 +298,7 @@ function writeChannels(): React.JSX.Element {
         name="DQS0"
         driverRef={{
           pin: { p: ".U1 > .P1", n: ".U1 > .P2" },
-          model: { p: "Model_655", n: "Model_847" },
+          model: WRITE_STROBE_MODELS,
         }}
         receiverRef={{
           pin: { p: ".U3 > .F3", n: ".U3 > .G3" },
