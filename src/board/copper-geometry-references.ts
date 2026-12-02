@@ -7,6 +7,7 @@ import {
   getEdgeCoverage,
   type LongitudinalInterval,
   MAX_REFERENCE_EDGE_DISTANCE_MM,
+  measurePourBoundsGapMm,
   measurePourGapMm,
 } from "./copper-geometry-reference-range"
 import type {
@@ -149,6 +150,11 @@ function findEdgeReference({
   let nearest: ReferenceCandidate | undefined
   for (const surface of surfaces) {
     const { reference, pour, verticalGapMm, isAboveSignal } = surface
+    // The bounding-box gap never exceeds the edge gap, so this only skips pours already out of range.
+    if (
+      measurePourBoundsGapMm({ point, pour }) >= MAX_REFERENCE_EDGE_DISTANCE_MM
+    )
+      continue
     const lateralGapMm = measurePourGapMm({ point, pour })
     const distanceMm = hypotenuse(verticalGapMm, lateralGapMm)
     if (distanceMm >= MAX_REFERENCE_EDGE_DISTANCE_MM) continue

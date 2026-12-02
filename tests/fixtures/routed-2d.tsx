@@ -149,7 +149,12 @@ export function RoutedBoard({
 }
 
 /** Direct via-in-pad access has no nonzero planar wire on either pad's top layer. */
-export function ViaPadBoard(): React.JSX.Element {
+export function ViaPadBoard({
+  pillPads = false,
+}: {
+  /** Use 0.3 x 0.8 mm pill pads rotated 90°, emitted as rotated_pill. */
+  pillPads?: boolean
+} = {}): React.JSX.Element {
   return (
     <board
       width={12}
@@ -166,22 +171,48 @@ export function ViaPadBoard(): React.JSX.Element {
         pinLabels={{ pin1: "A", pin2: "B" }}
         footprint={
           <footprint>
-            <smtpad
-              portHints={["pin1"]}
-              pcbX={-3}
-              pcbY={0}
-              width={0.3}
-              height={0.3}
-              shape="rect"
-            />
-            <smtpad
-              portHints={["pin2"]}
-              pcbX={3}
-              pcbY={0}
-              width={0.3}
-              height={0.3}
-              shape="rect"
-            />
+            {pillPads ? (
+              <smtpad
+                portHints={["pin1"]}
+                pcbX={-3}
+                pcbY={0}
+                width={0.3}
+                height={0.8}
+                radius={0.15}
+                ccwRotation={90}
+                shape="rotated_pill"
+              />
+            ) : (
+              <smtpad
+                portHints={["pin1"]}
+                pcbX={-3}
+                pcbY={0}
+                width={0.3}
+                height={0.3}
+                shape="rect"
+              />
+            )}
+            {pillPads ? (
+              <smtpad
+                portHints={["pin2"]}
+                pcbX={3}
+                pcbY={0}
+                width={0.3}
+                height={0.8}
+                radius={0.15}
+                ccwRotation={90}
+                shape="rotated_pill"
+              />
+            ) : (
+              <smtpad
+                portHints={["pin2"]}
+                pcbX={3}
+                pcbY={0}
+                width={0.3}
+                height={0.3}
+                shape="rect"
+              />
+            )}
           </footprint>
         }
       />

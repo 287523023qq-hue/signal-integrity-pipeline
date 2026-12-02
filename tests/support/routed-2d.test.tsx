@@ -433,3 +433,46 @@ describe("via-in-pad route", () => {
     )
   })
 })
+
+test("connects rotated pill pad capacitance through the vias", async () => {
+  const { ground } = await routeFixture()
+  const circuit = await renderCoreSignals(<ViaPadBoard pillPads />).catch(
+    (error: Error & { circuitJson: CircuitJson }) => error.circuitJson,
+  )
+  const db = cju(circuit)
+  assert.deepEqual(
+    db.pcb_smtpad.list().map((pad) => pad.shape),
+    ["rotated_pill", "rotated_pill"],
+  )
+  const [source] = db.source_trace.list()
+  assert.ok(source)
+  const connectivity = getSourcePortConnectivityMapFromCircuitJson(circuit)
+  const scope = channelCopperScope({
+    circuit,
+    connectivity,
+    channelSourceIds: sourceNetMembers({
+      connectivity,
+      memberId: source.connected_source_port_ids[0],
+    }),
+    referenceSourceIds: ground,
+    railSourceIds: new Set(),
+    distanceMm: 1,
+  })
+  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const transitions = routeTransitions({
+    circuit,
+    scope,
+    geometry,
+    endpoint: ({ wire, point }) =>
+      endpointName(`${wire.layer}_${point.join("_")}`),
+    groundPort: "source_net_0",
+  })
+  const padAreas = transitions.records.flatMap((record) =>
+    record.kind === "pad" ? [record.areaMm2] : [],
+  )
+  // A pill is a rounded rectangle whose corner radius is half its width.
+  const pillAreaMm2 = 0.3 * 0.8 - (4 - Math.PI) * 0.15 ** 2
+  assert.equal(padAreas.length, 2)
+  for (const area of padAreas as number[])
+    assert.ok(Math.abs(area - pillAreaMm2) < 1e-12)
+})

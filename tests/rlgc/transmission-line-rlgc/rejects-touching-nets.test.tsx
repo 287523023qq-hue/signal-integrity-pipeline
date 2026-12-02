@@ -35,7 +35,8 @@ test("rejects touching nets", async () => {
     () => solver.solve(),
     {
       code: "cross_section_geometry",
-      message: /Conductor rectangles overlap or touch/,
+      message:
+        /Conductor rectangles overlap or touch: conductor 0 \(x 0 mm, z [\d.]+ mm, 0\.3 x [\d.]+ mm\) and conductor 1 \(x 0\.3 mm/,
     },
     "touching different nets remain an explicit failure",
   )

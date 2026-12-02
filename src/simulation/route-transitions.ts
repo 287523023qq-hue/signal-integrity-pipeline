@@ -171,8 +171,13 @@ export function barrelCapacitance({
 
 /** Actual pad copper area; unsupported custom polygons fail instead of disappearing. */
 function padArea(pad: Snapshot<PcbSmtPad>): number {
+  const { pcb_smtpad_id: padId, shape } = pad
   if (pad.shape === "circle") return Math.PI * pad.radius ** 2
-  if (pad.shape === "rect") return pad.width * pad.height
+  if (pad.shape === "rect" || pad.shape === "rotated_rect")
+    return pad.width * pad.height
+  // A pill is a rounded rectangle; rotation does not change its area.
+  if (pad.shape === "pill" || pad.shape === "rotated_pill")
+    return pad.width * pad.height - (4 - Math.PI) * pad.radius ** 2
   if (pad.shape === "polygon")
     return (
       Math.abs(
@@ -182,7 +187,7 @@ function padArea(pad: Snapshot<PcbSmtPad>): number {
         }, 0),
       ) / 2
     )
-  throw new Error(`${pad.pcb_smtpad_id}: unsupported ${pad.shape} pad area`)
+  throw new Error(`${padId}: unsupported ${shape} pad area`)
 }
 
 /** Copper layer mid-height in mm. */
