@@ -475,6 +475,7 @@ test.failing(
     // A pill is a rounded rectangle whose corner radius is half its width.
     const pillAreaMm2 = 0.3 * 0.8 - (4 - Math.PI) * 0.15 ** 2
     assert.equal(padAreas.length, 2)
-    for (const area of padAreas) assert.ok(Math.abs(area - pillAreaMm2) < 1e-12)
+    for (const area of padAreas as number[])
+      assert.ok(Math.abs(area - pillAreaMm2) < 1e-12)
   },
 )

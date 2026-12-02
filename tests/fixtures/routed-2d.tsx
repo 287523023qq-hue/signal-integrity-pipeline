@@ -152,7 +152,7 @@ export function RoutedBoard({
 export function ViaPadBoard({
   pillPads = false,
 }: {
-  /** Use 0.3 x 0.8 mm pill pads rotated 90°, which core emits as rotated_pill. */
+  /** Use 0.3 x 0.8 mm pill pads rotated 90°, emitted as rotated_pill. */
   pillPads?: boolean
 } = {}): React.JSX.Element {
   return (
@@ -179,8 +179,8 @@ export function ViaPadBoard({
                 width={0.3}
                 height={0.8}
                 radius={0.15}
-                pcbRotation={90}
-                shape="pill"
+                ccwRotation={90}
+                shape="rotated_pill"
               />
             ) : (
               <smtpad
@@ -200,8 +200,8 @@ export function ViaPadBoard({
                 width={0.3}
                 height={0.8}
                 radius={0.15}
-                pcbRotation={90}
-                shape="pill"
+                ccwRotation={90}
+                shape="rotated_pill"
               />
             ) : (
               <smtpad
